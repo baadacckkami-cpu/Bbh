@@ -1,1 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ドキドキ！恋の8ターン・バトル</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      user-select: none;
+    }
+    body {
+      background: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
 
+    /* ゲーム画面全体（ノベルゲーム風 16:9 / スマホ対応フル画面） */
+    .game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 960px;
+      max-height: 640px;
+      background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 768px) {
+      .game-wrapper {
+        max-width: 100vw;
+        max-height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    /* 背景シーンごとのグラデーション・風景風演出 */
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      transition: background 0.6s ease;
+      background: radial-gradient(circle at 70% 30%, #fff3e0 0%, #ffccbc 45%, #f8bbd0 100%);
+    }
+    .bg-classroom {
+      background: linear-gradient(180deg, #e3f2fd 0%, #fff8e1 55%, #d7ccc8 100%);
+    }
+    .bg-sunset {
+      background: linear-gradient(180deg, #ff7043 0%, #ffab91 45%, #4a148c 100%);
+    }
+    .bg-battle {
+      background: radial-gradient(circle at 50% 40%, #ff5252 0%, #b71c1c 60%, #1a0000 100%);
+    }
+    .bg-night {
+      background: linear-gradient(180deg, #0d1b2a 0%, #1b263b 60%, #415a77 100%);
+    }
+
+    /* 背景の窓・光エフェクト */
+    .bg-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.45), transparent 60%);
+      pointer-events: none;
+    }
+
+    /* 逆転イベント時の激アツピカピカ点滅エフェクト */
+    .pachinko-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      animation: rainbowFlash 0.14s infinite alternate;
+    }
+    @keyframes rainbowFlash {
+      0% { background: rgba(255, 0, 85, 0.55); box-shadow: inset 0 0 80px #ffea00; }
+      25% { background: rgba(255, 234, 0, 0.65); box-shadow: inset 0 0 100px #00e5ff; }
+      50% { background: rgba(0, 230, 118, 0.55); box-shadow: inset 0 0 80px #ff1744; }
+      75% { background: rgba(213, 0, 249, 0.65); box-shadow: inset 0 0 100px #ffffff; }
+      100% { background: rgba(255, 255, 255, 0.8); box-shadow: inset 0 0 120px #ffd600; }
+    }
+
+    .fever-banner {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%) rotate(-3deg);
+      z-index: 55;
+      background: linear-gradient(90deg, #ff0000, #ffd600, #00e676, #00b0ff, #d500f9);
+      background-size: 300% 300%;
+      animation: gradMove 0.6s linear infinite, bounceScale 0.3s infinite alternate;
+      color: #fff;
+      font-size: clamp(1.4rem, 4vw, 2.4rem);
+      font-weight: 900;
+      padding: 12px 28px;
+      border-radius: 16px;
+      border: 4px solid #fff;
+      text-shadow: 0 3px 8px rgba(0,0,0,0.85);
+      box-shadow: 0 0 35px #ffd600;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    @keyframes gradMove {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+    @keyframes bounceScale {
+      from { transform: translateX(-50%) scale(0.95) rotate(-3deg); }
+      to { transform: translateX(-50%) scale(1.08) rotate(3deg); }
+    }
+
+    /* スタート画面 */
+    .start-overlay {
+      position: relative;
+      z-index: 20;
+      margin: auto;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 28px 24px;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 440px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      border: 3px solid #f48fb1;
+    }
+    .start-overlay h1 {
+      color: #e91e63;
+      font-size: 1.55rem;
+      margin-bottom: 8px;
+    }
+    .start-overlay p {
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 20px;
+    }
+    .input-group {
+      text-align: left;
+      margin-bottom: 16px;
+    }
+    .input-group label {
+      display: block;
+      font-weight: bold;
+      font-size: 0.9rem;
+      color: #333;
+      margin-bottom: 6px;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid #f8bbd0;
+      font-size: 1rem;
+      outline: none;
+    }
+    .input-group input:focus {
+      border-color: #e91e63;
+    }
+    .start-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(45deg, #e91e63, #ff4081);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(233, 30, 99, 0.4);
+    }
+
+    /* 上部HUD（左：場所バッジ、右：好感度ハート） */
+    .top-hud {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px 20px;
+      gap: 10px;
+    }
+    .location-badge {
+      background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 100%);
+      color: #fff;
+      border: 2px solid #d4af37;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-weight: bold;
+      font-size: clamp(0.9rem, 2.3vw, 1.1rem);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .turn-pill {
+      background: rgba(0, 0, 0, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: #ffe082;
+    }
+
+    .affection-hud {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2px solid #f48fb1;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+    .affection-title-heart {
+      background: #e91e63;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+    .hearts-container {
+      display: flex;
+      gap: 3px;
+      font-size: clamp(1.1rem, 2.8vw, 1.45rem);
+    }
+    .heart-on {
+      color: #e91e63;
+      filter: drop-shadow(0 2px 3px rgba(233,30,99,0.4));
+    }
+    .heart-off {
+      color: #e0e0e0;
+      -webkit-text-stroke: 1px #bdbdbd;
+    }
+
+    /* キャラクター立ち絵エリア */
+    .stage-area {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      pointer-events: none;
+      padding-bottom: 130px;
+    }
+    .char-sprite {
+      max-height: 72%;
+      max-width: 82%;
+      object-fit: contain;
+      border-radius: 16px;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.35));
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .char-bounce {
+      animation: charPop 0.35s ease;
+    }
+    @keyframes charPop {
+      0% { transform: scale(0.94) translateY(10px); }
+      60% { transform: scale(1.03) translateY(-4px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    /* バトル警告帯 */
+    .battle-alert {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      background: linear-gradient(90deg, #b71c1c, #ff1744, #b71c1c);
+      color: #fff;
+      font-weight: bold;
+      font-size: 0.9rem;
+      padding: 6px 20px;
+      border-radius: 999px;
+      border: 2px solid #ffd54f;
+      box-shadow: 0 4px 15px rgba(255, 23, 68, 0.6);
+      white-space: nowrap;
+    }
+
+    /* 下部UI（2択ボタン ＋ ノベル風メッセージウィンドウ） */
+    .bottom-ui {
+      position: relative;
+      z-index: 15;
+      padding: 0 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 2択ボタン群（メッセージ枠の上に浮かぶ形） */
+    .choices-overlay {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .novel-choice-btn {
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #2e7d32;
+      border-left: 8px solid #e91e63;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: clamp(0.9rem, 2.3vw, 1.02rem);
+      font-weight: bold;
+      color: #222;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s, background 0.15s;
+    }
+    .novel-choice-btn:hover {
+      background: #fff0f5;
+      transform: translateX(4px);
+      border-color: #e91e63;
+    }
+
+    /* ノベルメッセージウィンドウ */
+    .dialogue-box {
+      position: relative;
+      background: linear-gradient(180deg, rgba(24, 58, 55, 0.92) 0%, rgba(15, 38, 36, 0.96) 100%);
+      border: 2.5px solid #d4af37;
+      border-radius: 12px;
+      padding: 22px 20px 18px;
+      color: #fff;
+      min-height: 125px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .speaker-tag {
+      position: absolute;
+      top: -16px;
+      left: 16px;
+      background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 100%);
+      border: 2px solid #d4af37;
+      color: #fff;
+      font-weight: bold;
+      font-size: 0.95rem;
+      padding: 3px 18px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    }
+    .speaker-rival {
+      background: linear-gradient(180deg, #c62828 0%, #8e0000 100%);
+    }
+    .dialogue-text {
+      font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+      line-height: 1.65;
+      letter-spacing: 0.03em;
+    }
+    .next-btn {
+      margin-top: 10px;
+      float: right;
+      background: #d4af37;
+      color: #1b263b;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper" id="game-wrapper">
+    <!-- 背景レイヤー -->
+    <div class="bg-layer bg-classroom" id="bg-layer"></div>
+
+    <!-- 逆転イベント用ピカピカ＆バナー -->
+    <div id="pachinko-flash" class="pachinko-flash hidden"></div>
+    <div id="fever-banner" class="fever-banner hidden">⚡ 激アツ！！運命の大逆転発生！！ ⚡</div>
+
+    <!-- スタート画面 -->
+    <div class="start-overlay" id="start-screen">
+      <h1>💘 恋の8ターン・バトル</h1>
+      <p>2択×全8回＋ライバルとの恋のバトルを制して<br>お付き合いを勝ち取ろう！</p>
+
+      <div class="input-group">
+        <label for="player-name">あなたの名前</label>
+        <input type="text" id="player-name" placeholder="名前を入力してね" maxlength="15" />
+      </div>
+
+      <div class="input-group">
+        <label for="heroine-name">相手の名前（空欄ならランダム）</label>
+        <input type="text" id="heroine-name" placeholder="例：美咲" maxlength="15" />
+      </div>
+
+      <button class="start-btn" onclick="startGame()">ゲームスタート</button>
+    </div>
+
+    <!-- ゲーム本編HUD -->
+    <div class="top-hud hidden" id="top-hud">
+      <div class="location-badge">
+        <span id="location-text">春の通学路</span>
+        <span class="turn-pill" id="turn-pill">1 / 8</span>
+      </div>
+
+      <div class="affection-hud">
+        <span class="affection-title-heart" id="affection-name-label">好感度</span>
+        <div class="hearts-container" id="hearts-container">
+          <span class="heart-on">♥</span>
+          <span class="heart-on">♥</span>
+          <span class="heart-off">♥</span>
+          <span class="heart-off">♥</span>
+          <span class="heart-off">♥</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ライバルバトル警告 -->
+    <div id="battle-alert" class="battle-alert hidden">⚔️ ライバルとの恋のバトル発生！ ⚔️</div>
+
+    <!-- キャラクター立ち絵 -->
+    <div class="stage-area hidden" id="stage-area">
+      <img id="char-sprite" class="char-sprite" src="IMG_4814.jpeg" alt="キャラクター" />
+    </div>
+
+    <!-- 下部UI：2択＋ノベルウィンドウ -->
+    <div class="bottom-ui hidden" id="bottom-ui">
+      <div class="choices-overlay" id="choices-area">
+        <button class="novel-choice-btn" id="choice-0" onclick="choose(0)"></button>
+        <button class="novel-choice-btn" id="choice-1" onclick="choose(1)"></button>
+      </div>
+
+      <div class="dialogue-box">
+        <div class="speaker-tag" id="speaker-tag">あきちゃん</div>
+        <div class="dialogue-text" id="dialogue-text"></div>
+        <button class="next-btn hidden" id="next-btn" onclick="nextStep()">次へ ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 画像ファイル定義
+    const IMG_HEROINE = "IMG_4814.jpeg";
+    const IMG_RIVAL = "IMG_4799.jpeg";
+    const IMG_REVERSAL = "IMG_4809.jpeg";
+
+    let playerName = "";
+    let heroineName = "";
+    let isOdeMode = false;
+    let currentTurn = 0;
+    let affection = 35; // 0〜100
+    let rivalScore = 30;
+    let pendingEnding = false;
+
+    const randomNames = ["美咲", "陽菜", "結衣", "凛", "七海"];
+
+    // 「林悠人」入力で相手をあきちゃんに固定
+    document.getElementById("player-name").addEventListener("input", (e) => {
+      const normalized = e.target.value.replace(/\s+/g, "");
+      const hInput = document.getElementById("heroine-name");
+      if (normalized === "林悠人") {
+        hInput.value = "あきちゃん（確定）";
+        hInput.disabled = true;
+      } else if (hInput.disabled) {
+        hInput.value = "";
+        hInput.disabled = false;
+      }
+    });
+
+    // パチンコの脳汁ドバドバ確定音（Web Audio API）
+    function playPachinkoFeverSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // 1. 激アツ「キュインキュイン！」高音スイープ
+        for (let k = 0; k < 3; k++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          const start = now + k * 0.22;
+          osc.frequency.setValueAtTime(900, start);
+          osc.frequency.exponentialRampToValueAtTime(3400, start + 0.18);
+          gain.gain.setValueAtTime(0.28, start);
+          gain.gain.exponentialRampToValueAtTime(0.01, start + 0.2);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.21);
+        }
+
+        // 2. 脳汁ドバドバ高速アルペジオ＋重低音ファンファーレ
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0, 1567.98, 2093.0, 2637.0];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "square";
+          const t = now + 0.68 + idx * 0.11;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.22, t);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.26);
+        });
+
+        // 3. 重低音インパクト
+        const bass = ctx.createOscillator();
+        const bassGain = ctx.createGain();
+        bass.type = "triangle";
+        bass.frequency.setValueAtTime(140, now + 0.68);
+        bass.frequency.exponentialRampToValueAtTime(42, now + 2.2);
+        bassGain.gain.setValueAtTime(0.45, now + 0.68);
+        bassGain.gain.exponentialRampToValueAtTime(0.01, now + 2.3);
+        bass.connect(bassGain);
+        bassGain.connect(ctx.destination);
+        bass.start(now + 0.68);
+        bass.stop(now + 2.35);
+      } catch (e) {
+        console.log("Audio play skipped:", e);
+      }
+    }
+
+    function getScenarios() {
+      if (isOdeMode) {
+        // 林悠人専用：一人称「おで」＆おで口調 ＋ あきちゃん確定 ＋ 専用選択肢あり
+        return [
+          {
+            location: "春の通学路",
+            bg: "bg-classroom",
+            isBattle: false,
+            speaker: "あきちゃん",
+            sprite: IMG_HEROINE,
+            text: "あっ、おはよう！今日もいい天気だね。ねぇ、朝からどこ行くの？",
+            choices: [
+              {
+                text: "「おはようあきちゃん！おでと一緒に学校行こうぜ！」と元気に誘う",
+                diff: 12,
+                rivalDiff: 0,
+                reply: "うん、いいよ！おでくんと一緒だと朝から元気出るなぁ♪"
+              },
+              {
+                text: "「お、おでのオーラに気づいたか…」とキザに決める",
+                diff: -4,
+                rivalDiff: 5,
+                reply: "ふふっ、おでくんって朝から面白いこと言うね！"
+              }
+            ]
+          },
+          {
+            location: "放課後の教室",
+            bg: "bg-classroom",
+            isBattle: false,
+            speaker: "あきちゃん",
+            sprite: IMG_HEROINE,
+            text: "今日の授業やっと終わった〜！このあと少し時間あるけど、何かして遊ぶ？",
+            choices: [
+              {
+                text: "「一緒にそろばんしない？」とマイそろばんを取り出す",
+                diff: 14,
+                rivalDiff: 0,
+                reply: "えっ、そろばん！？意外すぎるけどなんかカッコいい！おでくん教えて〜！"
+              },
+              {
+                text: "「おでの筋トレを隣で数えてくれ！」と腕立てを始める",
+                diff: -5,
+                rivalDiff: 4,
+                reply: "えぇ〜今ここでやるの！？おでくん自由すぎるよ〜！"
+              }
+            ]
+          },
+          {
+            location: "図書室の前",
+            bg: "bg-classroom",
+            isBattle: false,
+            speaker: "あきちゃん",
+            sprite: IMG_HEROINE,
+            text: "よいしょっ…上の棚の本が取れないなぁ。うーん、あとちょっと…！",
+            choices: [
+              {
+                text: "後ろから無言でしゃがみ込み、ついつい視線が下にいってしまう",
+                diff: -6,
+                rivalDiff: 5,
+                reply: "ちょっ、ちょっとおでくん！？なんで私のお尻見てるの！？もーっ！"
+              },
+              {
+                text: "「おでに任せろ！」とサッと背伸びして本を取ってあげる",
+                diff: 13,
+                rivalDiff: 0,
+                reply: "わぁ、ありがとうおでくん！すごく助かったよ！"
+              }
+            ]
+          },
+          {
+            location: "中庭・恋のバトル①",
+            bg: "bg-battle",
+            isBattle: true,
+            speaker: "ライバル",
+            sprite: IMG_RIVAL,
+            text: "おい、あきちゃんは俺とカフェに行くんだよ。お前なんかじゃ釣り合わないぜ？",
+            choices: [
+              {
+                text: "「あきちゃんはおでの大事な人だ！勝手に決めるな！」と堂々と立ちはだかる",
+                diff: 15,
+                rivalDiff: -12,
+                reply: "あきちゃん：「そうだよ！私はおでくんと行く約束してるの！」"
+              },
+              {
+                text: "「おでの方がそろばん速いもん！」と謎の張り合い方をする",
+                diff: -4,
+                rivalDiff: 12,
+                reply: "ライバル：「は？意味わかんねぇよ」と鼻で笑われてしまったのだ…。"
+              }
+            ]
+          },
+          {
+            location: "休日の遊園地",
+            bg: "bg-sunset",
+            isBattle: false,
+            speaker: "あきちゃん",
+            sprite: IMG_HEROINE,
+            text: "おでくんと遊園地に来られてすごく楽しい！次はどれに乗ろうか？",
+            choices: [
+              {
+                text: "「夕日が綺麗な観覧車におでと乗ろう！」と手を差し出す",
+                diff: 14,
+                rivalDiff: 0,
+                reply: "うん…！2人きりだね、なんだかちょっとドキドキするなぁ。"
+              },
+              {
+                text: "「おでの度胸を見せる！」と絶叫マシンに連続で乗る",
+                diff: 3,
+                rivalDiff: 2,
+                reply: "目が回っちゃったけど、おでくんと一緒だと笑っちゃうね！"
+              }
+            ]
+          },
+          {
+            location: "夕暮れの帰り道",
+            bg: "bg-sunset",
+            isBattle: false,
+            speaker: "あきちゃん",
+            sprite: IMG_HEROINE,
+            text: "あっ、靴ひもがほどけちゃった…。ちょっと待ってね、おでくん。",
+            choices: [
+              {
+                text: "しゃがんだあきちゃんの後ろでまたしても視線が吸い寄せられる",
+                diff: -5,
+                rivalDiff: 4,
+                reply: "もう！また「なんで私のお尻見てるの？」って言わせないでよおでくん！"
+              },
+              {
+                text: "「危ないからおでが荷物持ってるぞ」と優しくガードする",
+                diff: 14,
+                rivalDiff: 0,
+                reply: "おでくんって本当はすごく紳士だよね…そういうところ好きだな。"
+              }
+            ]
+          },
+          {
+            location: "文化祭・恋のバトル②",
+            bg: "bg-battle",
+            isBattle: true,
+            speaker: "ライバル",
+            sprite: IMG_RIVAL,
+            text: "後夜祭のダンスは俺があきちゃんと踊る！お前はそこで指をくわえて見てな！",
+            choices: [
+              {
+                text: "あきちゃんの手を取り「おでと一番最高の思い出を作ろう！」と連れ出す",
+                diff: 16,
+                rivalDiff: -14,
+                reply: "あきちゃん：「うん！おでくんと一緒がいい！」ライバルを完全撃破したのだ！"
+              },
+              {
+                text: "ライバルの前でいきなりソロバンを弾き始めて威嚇する",
+                diff: -6,
+                rivalDiff: 12,
+                reply: "その隙にライバルがあきちゃんに話しかけてしまったのだ！まずいぞ！"
+              }
+            ]
+          },
+          {
+            location: "放課後の屋上（最終決戦）",
+            bg: "bg-sunset",
+            isBattle: false,
+            speaker: "あきちゃん",
+            sprite: IMG_HEROINE,
+            text: "こんな夕暮れの屋上に呼び出すなんて…おでくん、大事な話って何？",
+            choices: [
+              {
+                text: "「あきちゃんが大好きだ！おでと付き合ってください！」と全力で告白する",
+                diff: 15,
+                rivalDiff: 0,
+                reply: "おではありったけの想いを込めて、まっすぐに告白したのだ！"
+              },
+              {
+                text: "「これからもおでの隣で一緒にそろばんしてくれないか…？」と告白する",
+                diff: 8,
+                rivalDiff: 0,
+                reply: "おでなりの精一杯の言葉で、あきちゃんに気持ちを伝えたのだ！"
+              }
+            ]
+          }
+        ];
+      }
+
+      // 通常モードシナリオ（全8回）
+      return [
+        {
+          location: "春の通学路",
+          bg: "bg-classroom",
+          isBattle: false,
+          speaker: heroineName,
+          sprite: IMG_HEROINE,
+          text: `あっ、${playerName}くん！おはよう！同じクラスになれて嬉しいな。`,
+          choices: [
+            {
+              text: "「おはよう！俺もすごく嬉しいよ、よろしくね！」と笑顔で返す",
+              diff: 12,
+              rivalDiff: 0,
+              reply: `${heroineName}：「うん、こちらこそよろしくね！」と満面の笑みを見せてくれた。`
+            },
+            {
+              text: "緊張しすぎて無言で会釈だけして通り過ぎる",
+              diff: -4,
+              rivalDiff: 4,
+              reply: `${heroineName}：「あれ、急いでたのかな…？」と少し寂しそうだ。`
+            }
+          ]
+        },
+        {
+          location: "図書室",
+          bg: "bg-classroom",
+          isBattle: false,
+          speaker: heroineName,
+          sprite: IMG_HEROINE,
+          text: "うーん、上の段の本に手が届かないなぁ…。",
+          choices: [
+            {
+              text: "サッと近づいて本を取ってあげ、「これ探してたの？」と聞く",
+              diff: 12,
+              rivalDiff: 0,
+              reply: `${heroineName}：「わ、助かった！${playerName}くんって優しいんだね」`
+            },
+            {
+              text: "「脚立持ってきたら？」とクールにアドバイスする",
+              diff: -5,
+              rivalDiff: 5,
+              reply: `${heroineName}：「うっ、正論だけどちょっと冷たいよ〜」`
+            }
+          ]
+        },
+        {
+          location: "駅前のカフェ",
+          bg: "bg-classroom",
+          isBattle: false,
+          speaker: heroineName,
+          sprite: IMG_HEROINE,
+          text: "この新作スイーツ、ずっと食べてみたかったんだ〜！",
+          choices: [
+            {
+              text: "「よかったら俺がおごるよ！一緒に食べよう」と誘う",
+              diff: 13,
+              rivalDiff: 0,
+              reply: `${heroineName}：「えっ、いいの！？すごく嬉しい！」と目が輝いている。`
+            },
+            {
+              text: "「糖分取りすぎると眠くなるよ」と現実的な話をする",
+              diff: -6,
+              rivalDiff: 5,
+              reply: `${heroineName}：「……そうだね、やめとこっか」と少しテンションが下がった。`
+            }
+          ]
+        },
+        {
+          location: "中庭・恋のバトル①",
+          bg: "bg-battle",
+          isBattle: true,
+          speaker: "ライバル",
+          sprite: IMG_RIVAL,
+          text: `よぉ${playerName}。週末は俺が${heroineName}を映画に誘うから、邪魔するなよ？`,
+          choices: [
+            {
+              text: `「悪いな、その日は俺と${heroineName}で先約があるんだ」と堂々と割って入る`,
+              diff: 15,
+              rivalDiff: -12,
+              reply: `${heroineName}：「うん、ごめんね！私、${playerName}くんと行くんだ！」`
+            },
+            {
+              text: "「俺の方が映画に詳しいぞ！」とムキになって張り合う",
+              diff: -4,
+              rivalDiff: 12,
+              reply: "ライバルに余裕の笑顔でかわされ、一歩リードを許してしまった…。"
+            }
+          ]
+        },
+        {
+          location: "夏祭りの夜",
+          bg: "bg-night",
+          isBattle: false,
+          speaker: heroineName,
+          sprite: IMG_HEROINE,
+          text: "すごい人混みだね〜！はぐれないように気をつけないと。",
+          choices: [
+            {
+              text: "「はぐれないように」とそっと手を差し出す",
+              diff: 15,
+              rivalDiff: 0,
+              reply: `${heroineName}は頬を赤らめながら、ぎゅっと手を握り返してくれた！`
+            },
+            {
+              text: "「見失わないように帽子かぶってて」とマイペースに歩く",
+              diff: -3,
+              rivalDiff: 4,
+              reply: `${heroineName}：「もう、ちょっと歩くの速いよ〜」`
+            }
+          ]
+        },
+        {
+          location: "夜の通学路",
+          bg: "bg-night",
+          isBattle: false,
+          speaker: heroineName,
+          sprite: IMG_HEROINE,
+          text: "今日すごく楽しかったね！まだ帰りたくないなぁ…。",
+          choices: [
+            {
+              text: "「じゃあもう少しだけ、遠回りして帰ろうか」と優しく笑う",
+              diff: 14,
+              rivalDiff: 0,
+              reply: `${heroineName}：「うん！${playerName}くんともっとお話ししたいな」`
+            },
+            {
+              text: "「暗くなると危ないから早く帰ろう」とすぐ解散する",
+              diff: -4,
+              rivalDiff: 4,
+              reply: `${heroineName}：「そうだね、おやすみ…」と少し名残惜しそうだ。`
+            }
+          ]
+        },
+        {
+          location: "文化祭・恋のバトル②",
+          bg: "bg-battle",
+          isBattle: true,
+          speaker: "ライバル",
+          sprite: IMG_RIVAL,
+          text: `後夜祭のステージ、俺が${heroineName}をエスコートする。お前の出番はないぜ！`,
+          choices: [
+            {
+              text: `「${heroineName}の気持ちは俺が一番わかってる！」と真っ直ぐ手を引く`,
+              diff: 16,
+              rivalDiff: -14,
+              reply: `${heroineName}は迷わず${playerName}の手を取り、ライバルに勝利した！`
+            },
+            {
+              text: "ライバルの悪口をこっそり吹き込んで評価を下げようとする",
+              diff: -10,
+              rivalDiff: 12,
+              reply: `${heroineName}：「そういうの、${playerName}くんらしくないよ…」と失望された。`
+            }
+          ]
+        },
+        {
+          location: "放課後の教室（最終決戦）",
+          bg: "bg-sunset",
+          isBattle: false,
+          speaker: heroineName,
+          sprite: IMG_HEROINE,
+          text: `2人きりで呼び出すなんてどうしたの？${playerName}くん、大事な話って…？`,
+          choices: [
+            {
+              text: "「ずっと好きでした。俺と付き合ってください！」とストレートに告白する",
+              diff: 15,
+              rivalDiff: 0,
+              reply: `これまでの想いをすべて込めて、${heroineName}に告白した！`
+            },
+            {
+              text: "「これからも特別な関係でいてほしいな…」と少し遠回しに伝える",
+              diff: 7,
+              rivalDiff: 0,
+              reply: `緊張しながらも、精一杯の気持ちを伝えた！`
+            }
+          ]
+        }
+      ];
+    }
+
+    function startGame() {
+      const pInput = document.getElementById("player-name").value.trim();
+      playerName = pInput || "主人公";
+
+      const normalized = playerName.replace(/\s+/g, "");
+      if (normalized === "林悠人") {
+        isOdeMode = true;
+        heroineName = "あきちゃん";
+      } else {
+        isOdeMode = false;
+        const hInput = document.getElementById("heroine-name").value.trim();
+        heroineName = hInput || randomNames[Math.floor(Math.random() * randomNames.length)];
+      }
+
+      currentTurn = 0;
+      affection = 35;
+      rivalScore = 30;
+      pendingEnding = false;
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("top-hud").classList.remove("hidden");
+      document.getElementById("stage-area").classList.remove("hidden");
+      document.getElementById("bottom-ui").classList.remove("hidden");
+      document.getElementById("pachinko-flash").classList.add("hidden");
+      document.getElementById("fever-banner").classList.add("hidden");
+
+      document.getElementById("affection-name-label").textContent = `${heroineName}の好感度`;
+      renderTurn();
+    }
+
+    function updateHearts() {
+      const container = document.getElementById("hearts-container");
+      const filled = Math.max(0, Math.min(5, Math.round(affection / 20)));
+      let html = "";
+      for (let i = 0; i < 5; i++) {
+        html += i < filled ? `<span class="heart-on">♥</span>` : `<span class="heart-off">♥</span>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function setSprite(src) {
+      const img = document.getElementById("char-sprite");
+      img.classList.remove("char-bounce");
+      void img.offsetWidth;
+      img.src = src;
+      img.classList.add("char-bounce");
+    }
+
+    function renderTurn() {
+      const scenarios = getScenarios();
+      const scene = scenarios[currentTurn];
+
+      document.getElementById("location-text").textContent = scene.location;
+      document.getElementById("turn-pill").textContent = `${currentTurn + 1} / 8`;
+
+      const bgLayer = document.getElementById("bg-layer");
+      bgLayer.className = `bg-layer ${scene.bg}`;
+
+      const battleAlert = document.getElementById("battle-alert");
+      const speakerTag = document.getElementById("speaker-tag");
+
+      if (scene.isBattle) {
+        battleAlert.classList.remove("hidden");
+        speakerTag.classList.add("speaker-rival");
+      } else {
+        battleAlert.classList.add("hidden");
+        speakerTag.classList.remove("speaker-rival");
+      }
+
+      speakerTag.textContent = scene.speaker;
+      document.getElementById("dialogue-text").textContent = scene.text;
+      setSprite(scene.sprite);
+      updateHearts();
+
+      document.getElementById("choices-area").classList.remove("hidden");
+      document.getElementById("next-btn").classList.add("hidden");
+
+      document.getElementById("choice-0").textContent = scene.choices[0].text;
+      document.getElementById("choice-1").textContent = scene.choices[1].text;
+    }
+
+    function choose(idx) {
+      const scenarios = getScenarios();
+      const scene = scenarios[currentTurn];
+      const chosen = scene.choices[idx];
+
+      affection = Math.max(0, Math.min(100, affection + chosen.diff));
+      rivalScore = Math.max(0, Math.min(100, rivalScore + chosen.rivalDiff));
+      updateHearts();
+
+      // 選択肢を隠してリアクション台詞を表示
+      document.getElementById("choices-area").classList.add("hidden");
+      const speakerTag = document.getElementById("speaker-tag");
+      speakerTag.classList.remove("speaker-rival");
+      speakerTag.textContent = isOdeMode ? "あきちゃん / 結果" : `${heroineName} / 結果`;
+      document.getElementById("dialogue-text").textContent = chosen.reply;
+
+      if (!scene.isBattle) {
+        setSprite(IMG_HEROINE);
+      }
+
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.classList.remove("hidden");
+
+      if (currentTurn >= 7) {
+        nextBtn.textContent = "運命の告白結果へ ▶";
+        pendingEnding = true;
+      } else {
+        nextBtn.textContent = "次のシーンへ ▶";
+      }
+    }
+
+    function nextStep() {
+      if (pendingEnding) {
+        showEnding();
+        return;
+      }
+      currentTurn++;
+      renderTurn();
+    }
+
+    function showEnding() {
+      document.getElementById("choices-area").classList.add("hidden");
+      document.getElementById("battle-alert").classList.add("hidden");
+
+      const normalWin = affection >= 75 && affection >= rivalScore;
+      const roll = Math.random();
+
+      const speakerTag = document.getElementById("speaker-tag");
+      const dialogueText = document.getElementById("dialogue-text");
+      const nextBtn = document.getElementById("next-btn");
+      const bgLayer = document.getElementById("bg-layer");
+
+      nextBtn.textContent = "タイトルへ戻る ↻";
+      nextBtn.onclick = () => location.reload();
+
+      if (normalWin) {
+        // 低確率（10%）で逆転ハプニング発生！
+        if (roll < 0.10) {
+          triggerReversalEffect();
+          bgLayer.className = "bg-layer bg-battle";
+          speakerTag.className = "speaker-tag speaker-rival";
+          speakerTag.textContent = "⚡ 低確率・逆転イベント発生！";
+          dialogueText.textContent = isOdeMode
+            ? "【まさかの大逆転】完璧な告白だったのに、その瞬間あきちゃんに海外留学の緊急連絡が！「ごめんおでくん、明日パリに行かなきゃ…！」おでの恋はまさかの遠距離保留となったのだ！！"
+            : `【まさかの大逆転】完璧な告白だったはずが、その瞬間${heroineName}に急な転校の連絡が！「ごめん、明日から遠くに行かなきゃいけなくて…」まさかの展開で返事は保留になってしまった！`;
+        } else {
+          // 通常ハッピーエンド（お付き合い成立）
+          affection = 100;
+          updateHearts();
+          setSprite(IMG_HEROINE);
+          bgLayer.className = "bg-layer bg-sunset";
+          speakerTag.className = "speaker-tag";
+          speakerTag.textContent = `💖 ${heroineName}（お付き合い成立！）`;
+          dialogueText.textContent = isOdeMode
+            ? "あきちゃん：「うん…！おでくんの真っ直ぐなところ、ずっと大好きだったよ！これからおでくんの彼女にしてください！」おでとあきちゃんは晴れてお付き合いすることになったのだ！！"
+            : `${heroineName}：「はい！私もずっと${playerName}くんのことが好きでした！」ライバルとの恋のバトルを制し、2人は晴れてお付き合いすることになった！`;
+        }
+      } else {
+        // 本来は失敗だが、低確率（18%）で脳汁ドバドバ奇跡の逆転お付き合い！
+        if (roll < 0.18) {
+          triggerReversalEffect();
+          affection = 100;
+          updateHearts();
+          bgLayer.className = "bg-layer bg-sunset";
+          speakerTag.className = "speaker-tag";
+          speakerTag.textContent = "🌟 奇跡の大逆転・お付き合い成立！！";
+          dialogueText.textContent = isOdeMode
+            ? "【激アツ大逆転！】一度はダメかと思ったおでだが、帰り際に奇跡が起きた！「やっぱりおでくんと一緒が一番楽しい！おでと付き合ってください！」あきちゃんの方から逆転告白されてお付き合い成立なのだ！！"
+            : `【激アツ大逆転！】好感度が足りず一度は断られかけたが、帰り際に${heroineName}が走って追いかけてきた！「やっぱり嘘つけない…不器用だけど一生懸命な${playerName}くんが好き！」奇跡の逆転でお付き合い成立！`;
+        } else {
+          // バッドエンド
+          setSprite(IMG_RIVAL);
+          bgLayer.className = "bg-layer bg-night";
+          speakerTag.className = "speaker-tag speaker-rival";
+          speakerTag.textContent = "💔 バッドエンド";
+          dialogueText.textContent = isOdeMode
+            ? "あきちゃん：「ごめんねおでくん、すごく面白い人だけど、今はまだ友達でいたいな…」ライバルの影もちらつき、今回はお付き合いまで届かなかったのだ。もう一回リベンジするのだ！"
+            : `${heroineName}：「ごめんね、${playerName}くんとは良い友達のままでいたいな…」あと一歩距離を縮めきれず、今回は恋が実らなかった。選択肢を変えて再挑戦しよう！`;
+        }
+      }
+    }
+
+    // 逆転イベント発生時のピカピカ＆画像切り替え＆パチンコ脳汁サウンド
+    function triggerReversalEffect() {
+      setSprite(IMG_REVERSAL);
+      document.getElementById("pachinko-flash").classList.remove("hidden");
+      document.getElementById("fever-banner").classList.remove("hidden");
+      playPachinkoFeverSound();
+    }
+  </script>
+</body>
+</html>
